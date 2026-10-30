@@ -1,0 +1,16 @@
+---
+- name: Create repository parent directories
+  ansible.builtin.file:
+    path: "{{ item.dest | dirname }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ startup_repos }}"
+
+- name: Clone repositories without updating existing checkouts
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ item.dest }}"
+    version: "{{ item.version | default('HEAD') }}"
+    update: false
+    force: false
+  loop: "{{ startup_repos }}"

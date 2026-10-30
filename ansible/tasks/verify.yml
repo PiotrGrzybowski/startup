@@ -1,0 +1,21 @@
+---
+- name: Locate mise for verification
+  ansible.builtin.set_fact:
+    startup_mise: "{{ ('/opt/homebrew/bin/mise' if ansible_facts.architecture == 'arm64' else '/usr/local/bin/mise') if ansible_facts.system == 'Darwin' else startup_home ~ '/.local/bin/mise' }}"
+
+- name: Verify managed commands
+  ansible.builtin.command:
+    argv: ["{{ startup_mise }}", exec, --, "{{ item.command }}", "{{ item.arg }}"]
+    chdir: "{{ startup_home }}"
+  loop:
+    - {command: python, arg: --version}
+    - {command: node, arg: --version}
+    - {command: npm, arg: --version}
+    - {command: npx, arg: --version}
+    - {command: rustc, arg: --version}
+    - {command: cargo, arg: --version}
+    - {command: java, arg: -version}
+    - {command: go, arg: version}
+    - {command: uv, arg: --version}
+  changed_when: false
+  when: not ansible_check_mode

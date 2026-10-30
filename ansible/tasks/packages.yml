@@ -1,0 +1,63 @@
+---
+- name: Install Ubuntu packages
+  ansible.builtin.apt:
+    name: "{{ startup_apt_packages + (['alacritty'] if startup_linux_desktop else []) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when: ansible_facts.system == 'Linux'
+
+- name: Configure macOS packages
+  when: ansible_facts.system == 'Darwin'
+  block:
+    - name: Check Command Line Tools
+      ansible.builtin.command: xcode-select -p
+      register: startup_clt
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Require Command Line Tools
+      ansible.builtin.assert:
+        that: startup_clt.rc == 0
+        fail_msg: Run xcode-select --install, finish installation, then rerun bootstrap.
+    - name: Locate Homebrew
+      ansible.builtin.stat:
+        path: "{{ '/opt/homebrew/bin/brew' if ansible_facts.architecture == 'arm64' else '/usr/local/bin/brew' }}"
+      register: startup_brew
+    - name: Require Homebrew
+      ansible.builtin.assert:
+        that: startup_brew.stat.exists
+        fail_msg: Install Homebrew from https://brew.sh, then rerun bootstrap.
+    - name: Find missing formulae
+      ansible.builtin.command:
+        argv: "{{ [startup_brew.stat.path, 'list', '--formula', item] }}"
+      loop: "{{ startup_brew_packages }}"
+      register: startup_formula_checks
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Install missing formulae
+      ansible.builtin.command:
+        argv: "{{ [startup_brew.stat.path, 'install', item.item] }}"
+      loop: "{{ startup_formula_checks.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc != 0
+      changed_when: true
+    - name: Find missing casks
+      ansible.builtin.command:
+        argv: "{{ [startup_brew.stat.path, 'list', '--cask', item] }}"
+      loop: "{{ startup_brew_casks }}"
+      register: startup_cask_checks
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Install missing casks
+      ansible.builtin.command:
+        argv: "{{ [startup_brew.stat.path, 'install', '--cask', item.item] }}"
+      loop: "{{ startup_cask_checks.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc != 0
+      changed_when: true

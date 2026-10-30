@@ -1,0 +1,18 @@
+---
+# Override any setting in gitignored settings.local.yml.
+startup_brew_packages: [git, tmux, neovim, curl, mise]
+startup_brew_casks: [alacritty]
+startup_apt_packages: [git, tmux, neovim, curl, ca-certificates, build-essential, unzip, xz-utils]
+# Desktop packages are opt-in on Linux (servers may have no display).
+startup_linux_desktop: false
+startup_mise_version: "2026.10.24"
+startup_repos: []
+# Example:
+# startup_repos:
+#   - url: https://github.com/you/project.git
+#     dest: "{{ startup_home }}/src/project"
+#     version: main
+startup_configs:
+  - {src: configs/tmux.conf, dest: .tmux.conf}
+  - {src: configs/nvim/init.lua, dest: .config/nvim/init.lua}
+  - {src: configs/alacritty/alacritty.toml, dest: .config/alacritty/alacritty.toml}

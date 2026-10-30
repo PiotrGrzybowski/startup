@@ -1,0 +1,37 @@
+---
+- name: Configure this workstation
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - ../settings.yml
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    startup_home: "{{ ansible_facts.env.HOME }}"
+    startup_root: "{{ playbook_dir | dirname }}"
+    startup_mise: "{{ startup_home }}/.local/bin/mise"
+  pre_tasks:
+    - name: Check supported platform and regular user
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.system == 'Darwin' or ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.user_uid != 0
+          - ansible_facts.architecture in ['arm64', 'aarch64', 'x86_64']
+        fail_msg: Run as a regular user on macOS or Ubuntu (ARM64 or x86-64).
+      tags: [always]
+  tasks:
+    - name: System packages
+      ansible.builtin.import_tasks: tasks/packages.yml
+      tags: [packages]
+    - name: Development tools
+      ansible.builtin.import_tasks: tasks/tools.yml
+      tags: [tools]
+    - name: Application configs
+      ansible.builtin.import_tasks: tasks/configs.yml
+      tags: [configs]
+    - name: Repositories
+      ansible.builtin.import_tasks: tasks/repos.yml
+      tags: [repos]
+    - name: Verify setup
+      ansible.builtin.import_tasks: tasks/verify.yml
+      tags: [verify]

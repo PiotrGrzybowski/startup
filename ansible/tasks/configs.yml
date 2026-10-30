@@ -1,0 +1,15 @@
+---
+- name: Create config parent directories
+  ansible.builtin.file:
+    path: "{{ (startup_home ~ '/' ~ item.dest) | dirname }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ startup_configs }}"
+
+- name: Copy configs with backups of changed originals
+  ansible.builtin.copy:
+    src: "{{ startup_root }}/{{ item.src }}"
+    dest: "{{ startup_home }}/{{ item.dest }}"
+    mode: '0644'
+    backup: true
+  loop: "{{ startup_configs }}"

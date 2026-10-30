@@ -1,0 +1,9 @@
+# Major/minor tracks receive newer patches on a fresh installation.
+# Use exact versions here if identical runtime versions are required.
+[tools]
+python = "3.13"
+node = "24"
+go = "1.25"
+java = "temurin-21"
+rust = "stable"
+uv = "0.9.5"
