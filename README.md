@@ -5,8 +5,8 @@ Ansible configures the local machine; mise manages development tool versions.
 
 ## Before running
 
-Review `settings.yml`, `mise.toml`, and `configs/`. The tmux, Neovim, and Alacritty
-files are starter configs. The shared Zsh config is based on the existing setup.
+Review `settings.yml`, `mise.toml`, and `configs/`. The tmux and Neovim files
+are starter configs. The shared Zsh config is based on the existing setup.
 Config files are copied, not linked. Changed originals get timestamped backups beside
 those files. Changes made directly to managed files will be replaced on the next run.
 
@@ -79,6 +79,9 @@ Existing repositories are left untouched (`update: false`, `force: false`). Conf
 SSH credentials separately before cloning private repositories. No credentials belong
 in this public repo. Set `startup_configs: []` to leave application configs alone.
 Alacritty is installed on macOS; Linux desktop installation is opt-in.
+When the Alacritty config is selected, the `configs` stage downloads the pinned
+Tokyo Night palette from [alacritty-theme](https://github.com/alacritty/alacritty-theme),
+checks its SHA-256, and places it next to `alacritty.toml`. Dry runs skip the download.
 
 ### Development tools and apps on macOS
 

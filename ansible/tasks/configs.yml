@@ -7,6 +7,24 @@
   loop: "{{ startup_configs }}"
   when: item.platform | default(ansible_facts.system) == ansible_facts.system
 
+- name: Download companion files for managed configs
+  ansible.builtin.get_url:
+    url: "{{ item.companion_file.url }}"
+    dest: "{{ (startup_home ~ '/' ~ item.dest) | dirname }}/{{ item.companion_file.filename }}"
+    checksum: "{{ item.companion_file.checksum }}"
+    mode: '0644'
+    backup: true
+  # A Python framework install on macOS may lack its own CA bundle.
+  environment: >-
+    {{ {'SSL_CERT_FILE': ansible_facts.env.SSL_CERT_FILE | default('/etc/ssl/cert.pem', true)}
+       if ansible_facts.system == 'Darwin' else {} }}
+  loop: "{{ startup_configs | selectattr('companion_file', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.companion_file.filename }}"
+  when:
+    - not ansible_check_mode
+    - item.platform | default(ansible_facts.system) == ansible_facts.system
+
 - name: Copy configs with backups of changed originals
   ansible.builtin.copy:
     src: "{{ startup_root }}/{{ item.src }}"

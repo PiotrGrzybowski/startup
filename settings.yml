@@ -35,7 +35,12 @@ startup_configs:
   - {src: configs/zsh/zshrc, dest: .zshrc}
   - {src: configs/tmux.conf, dest: .tmux.conf}
   - {src: configs/nvim/init.lua, dest: .config/nvim/init.lua}
-  - {src: configs/alacritty/alacritty.toml, dest: .config/alacritty/alacritty.toml}
+  - src: configs/alacritty/alacritty.toml
+    dest: .config/alacritty/alacritty.toml
+    companion_file:
+      filename: tokyo_night.toml
+      url: https://raw.githubusercontent.com/alacritty/alacritty-theme/2749b407b597790e6f08b218c2bc2acdf66210a0/themes/tokyo_night.toml
+      checksum: sha256:23f7e38786e4273456f2fb964674a5aecff286b0d86138486905f670b8749ccd
   - src: configs/karabiner/karabiner.json
     dest: .config/karabiner/karabiner.json
     platform: Darwin
