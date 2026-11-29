@@ -1,0 +1,68 @@
+---
+- name: Look for an existing Alacritty app
+  ansible.builtin.stat:
+    path: "{{ item }}/Alacritty.app/Contents/MacOS/alacritty"
+    follow: true
+  loop: ["/Applications", "{{ startup_home }}/Applications"]
+  register: startup_alacritty_apps
+
+- name: Build Alacritty from its upstream source
+  vars:
+    startup_alacritty_source: "{{ startup_home }}/.cache/startup/alacritty-{{ startup_alacritty_revision }}"
+    startup_alacritty_bundle: "{{ startup_home }}/Applications/Alacritty.app"
+  when:
+    - not ansible_check_mode
+    - not (startup_alacritty_apps.results | selectattr('stat.exists') | list)
+  block:
+    - name: Check out the pinned Alacritty source
+      ansible.builtin.git:
+        repo: https://github.com/alacritty/alacritty.git
+        dest: "{{ startup_alacritty_source }}"
+        version: "{{ startup_alacritty_revision }}"
+        update: false
+
+    - name: Compile and package Alacritty
+      ansible.builtin.command:
+        argv: ["{{ startup_mise }}", exec, --, /usr/bin/make, app]
+        chdir: "{{ startup_alacritty_source }}"
+      environment:
+        PATH: "{{ startup_mise | dirname }}:{{ ansible_facts.env.PATH }}"
+        CARGO_TARGET_DIR: "{{ startup_alacritty_source }}/target"
+      changed_when: true
+
+    - name: Prepare user app and terminfo directories
+      ansible.builtin.file:
+        path: "{{ startup_home }}/{{ item }}"
+        state: directory
+      loop: [Applications, .terminfo]
+
+    - name: Install Alacritty terminfo
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/tic
+          - -xe
+          - alacritty,alacritty-direct
+          - -o
+          - "{{ startup_home }}/.terminfo"
+          - "{{ startup_alacritty_source }}/extra/alacritty.info"
+      changed_when: true
+
+    - name: Stage the Alacritty app bundle
+      ansible.builtin.command:
+        argv: [/usr/bin/ditto, "{{ startup_alacritty_source }}/target/release/osx/Alacritty.app", "{{ startup_alacritty_bundle }}.startup"]
+      changed_when: true
+
+    - name: Make the user-installed Alacritty app available on PATH
+      ansible.builtin.command:
+        argv: [/bin/ln, -s, "{{ startup_alacritty_bundle }}/Contents/MacOS/alacritty", "{{ startup_home }}/.local/bin/alacritty"]
+        creates: "{{ startup_home }}/.local/bin/alacritty"
+
+    - name: Install the Alacritty app bundle
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -c
+          - "import os, sys; os.rename(sys.argv[1], sys.argv[2])"
+          - "{{ startup_alacritty_bundle }}.startup"
+          - "{{ startup_alacritty_bundle }}"
+        creates: "{{ startup_alacritty_bundle }}/Contents/MacOS/alacritty"

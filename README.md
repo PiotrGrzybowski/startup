@@ -78,7 +78,10 @@ startup_repos:
 Existing repositories are left untouched (`update: false`, `force: false`). Configure
 SSH credentials separately before cloning private repositories. No credentials belong
 in this public repo. Set `startup_configs: []` to leave application configs alone.
-Alacritty is installed on macOS; Linux desktop installation is opt-in.
+On macOS, the `tools` stage uses the installed Rust toolchain to build the
+pinned Alacritty release into `~/Applications` when the app is missing. The
+Homebrew Alacritty cask is disabled. Set `startup_install_alacritty: false` to
+skip the macOS build. Linux desktop installation remains opt-in through APT.
 When the Alacritty config is selected, the `configs` stage downloads the pinned
 Tokyo Night palette from [alacritty-theme](https://github.com/alacritty/alacritty-theme),
 checks its SHA-256, and places it next to `alacritty.toml`. Dry runs skip the download.
@@ -94,8 +97,8 @@ separately on each Mac.
 
 The `configs` stage installs the shared Karabiner profile at
 `~/.config/karabiner/karabiner.json` on macOS and backs up the previous file if
-it differs. Run bootstrap from a terminal so Karabiner's installer can request
-an administrator password. After installation, open Docker Desktop to complete
+it differs. Run bootstrap from a terminal so the Docker Desktop and Karabiner
+installers can request an administrator password. Open Docker Desktop to complete
 first-run setup and open Karabiner-Elements to grant the macOS permissions it
 requests.
 

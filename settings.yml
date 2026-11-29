@@ -1,9 +1,9 @@
 ---
 # Override any setting in gitignored settings.local.yml.
 startup_brew_packages:
-  [git, tmux, neovim, curl, mise, zsh, pygments, gh, ripgrep, fd, jq, just, ruff, awscli, azure-cli]
+  [git, tmux, neovim, curl, mise, zsh, pygments, gh, ripgrep, fd, jq, just, ruff, awscli, scdoc]
 startup_brew_casks:
-  [alacritty, chatgpt, codex, claude, claude-code, docker-desktop, karabiner-elements]
+  [chatgpt, codex, claude, claude-code, docker-desktop, karabiner-elements, azure-cli]
 # Keep app and CLI installs already present outside Homebrew.
 startup_brew_cask_artifacts:
   - {cask: chatgpt, path: /Applications/ChatGPT.app}
@@ -15,9 +15,13 @@ startup_brew_cask_artifacts:
   - {cask: docker-desktop, path: /Applications/Docker.app}
   - {cask: docker-desktop, path: "{{ startup_home }}/Applications/Docker.app"}
   - {cask: karabiner-elements, path: /Applications/Karabiner-Elements.app}
+  - {cask: azure-cli, path: "{{ startup_brew_path | dirname }}/az"}
 startup_apt_packages: [git, tmux, neovim, curl, ca-certificates, build-essential, unzip, xz-utils, zsh, python3-pygments]
 # Desktop packages are opt-in on Linux (servers may have no display).
 startup_linux_desktop: false
+startup_install_alacritty: true
+# Alacritty v0.17.0.
+startup_alacritty_revision: 94e7c8874e526b1e67b349d9ba30ddf81669119e
 startup_mise_version: "2026.10.24"
 startup_upgrade: false
 startup_zsh_repos:

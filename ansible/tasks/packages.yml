@@ -19,7 +19,7 @@
       {{ startup_cask_artifact_checks.results | selectattr('stat', 'defined')
          | selectattr('stat.exists') | map(attribute='item.cask') | unique | list }}
     startup_casks_to_install: "{{ startup_missing_casks | reject('in', startup_external_casks) | list }}"
-    startup_terminal_casks: "{{ ['karabiner-elements'] if startup_terminal_cask_file is defined else [] }}"
+    startup_terminal_casks: "{{ ['docker-desktop', 'karabiner-elements'] if startup_terminal_cask_file is defined else [] }}"
     startup_deferred_casks: "{{ startup_casks_to_install | select('in', startup_terminal_casks) | list }}"
   block:
     - name: Check Command Line Tools

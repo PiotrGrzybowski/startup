@@ -18,6 +18,7 @@ if [[ "$(id -u)" == 0 ]]; then
   echo "Run as your regular user; Ansible elevates package tasks when needed." >&2
   exit 1
 fi
+export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null 2>&1; then
   if ! command -v curl >/dev/null 2>&1; then
     if [[ "$platform" == Linux ]]; then
@@ -33,7 +34,6 @@ if ! command -v uv >/dev/null 2>&1; then
   UV_INSTALL_DIR="$HOME/.local/bin" UV_NO_MODIFY_PATH=1 sh "$installer"
   rm -f "$installer"
   trap - EXIT
-  export PATH="$HOME/.local/bin:$PATH"
 fi
 cd "$ROOT"
 uv sync --python 3.12
