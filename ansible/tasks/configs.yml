@@ -3,13 +3,15 @@
   ansible.builtin.file:
     path: "{{ (startup_home ~ '/' ~ item.dest) | dirname }}"
     state: directory
-    mode: '0755'
+    mode: "{{ item.parent_mode | default('0755') }}"
   loop: "{{ startup_configs }}"
+  when: item.platform | default(ansible_facts.system) == ansible_facts.system
 
 - name: Copy configs with backups of changed originals
   ansible.builtin.copy:
     src: "{{ startup_root }}/{{ item.src }}"
     dest: "{{ startup_home }}/{{ item.dest }}"
-    mode: '0644'
+    mode: "{{ item.mode | default('0644') }}"
     backup: true
   loop: "{{ startup_configs }}"
+  when: item.platform | default(ansible_facts.system) == ansible_facts.system

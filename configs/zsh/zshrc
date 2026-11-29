@@ -1,0 +1,53 @@
+# Shared Zsh configuration managed by startup.
+typeset -U path
+
+if [[ "$OSTYPE" == darwin* && -z "${HOMEBREW_PREFIX:-}" ]]; then
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+  elif [[ -x /usr/local/bin/brew ]]; then
+    eval "$(/usr/local/bin/brew shellenv zsh)"
+  fi
+fi
+
+[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+[[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+
+if [[ "$OSTYPE" == darwin* ]]; then
+  export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
+else
+  export PNPM_HOME="${PNPM_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/pnpm}"
+fi
+for startup_bin in "$PNPM_HOME" "$HOME/.opencode/bin" "$HOME/.local/share/nvim/mason/bin"; do
+  [[ -d "$startup_bin" ]] && path=("$startup_bin" "$path[@]")
+done
+for startup_bin in "$HOME/Library/Application Support/Coursier/bin" "$HOME/Library/Application Support/JetBrains/Toolbox/scripts"; do
+  [[ -d "$startup_bin" ]] && path+=("$startup_bin")
+done
+unset startup_bin
+
+export EDITOR=nvim
+export VISUAL=nvim
+
+# Keep this block in sync with ansible/tasks/tools.yml for tools-only runs.
+# BEGIN STARTUP MISE
+export PATH="$HOME/.local/bin:$PATH"
+for startup_mise in "${commands[mise]:-}" /opt/homebrew/bin/mise /usr/local/bin/mise; do
+  if [[ -x "$startup_mise" ]]; then
+    eval "$("$startup_mise" activate zsh)"
+    break
+  fi
+done
+unset startup_mise
+# END STARTUP MISE
+
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="robbyrussell"
+plugins=(git zsh-autosuggestions colorize zsh-vi-mode zsh-syntax-highlighting)
+zstyle ':omz:update' mode disabled
+
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
+  source "$ZSH/oh-my-zsh.sh"
+fi

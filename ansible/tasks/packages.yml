@@ -2,14 +2,25 @@
 - name: Install Ubuntu packages
   ansible.builtin.apt:
     name: "{{ startup_apt_packages + (['alacritty'] if startup_linux_desktop else []) }}"
-    state: present
+    state: "{{ 'latest' if startup_upgrade | bool else 'present' }}"
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: "{{ 0 if startup_upgrade | bool else 3600 }}"
   become: true
   when: ansible_facts.system == 'Linux'
 
 - name: Configure macOS packages
   when: ansible_facts.system == 'Darwin'
+  vars:
+    startup_brew_path: "{{ '/opt/homebrew/bin/brew' if ansible_facts.architecture == 'arm64' else '/usr/local/bin/brew' }}"
+    startup_missing_casks: >-
+      {{ startup_cask_checks.results | selectattr('rc', 'defined')
+         | rejectattr('rc', 'equalto', 0) | map(attribute='item') | list }}
+    startup_external_casks: >-
+      {{ startup_cask_artifact_checks.results | selectattr('stat', 'defined')
+         | selectattr('stat.exists') | map(attribute='item.cask') | unique | list }}
+    startup_casks_to_install: "{{ startup_missing_casks | reject('in', startup_external_casks) | list }}"
+    startup_terminal_casks: "{{ ['karabiner-elements'] if startup_terminal_cask_file is defined else [] }}"
+    startup_deferred_casks: "{{ startup_casks_to_install | select('in', startup_terminal_casks) | list }}"
   block:
     - name: Check Command Line Tools
       ansible.builtin.command: xcode-select -p
@@ -23,41 +34,92 @@
         fail_msg: Run xcode-select --install, finish installation, then rerun bootstrap.
     - name: Locate Homebrew
       ansible.builtin.stat:
-        path: "{{ '/opt/homebrew/bin/brew' if ansible_facts.architecture == 'arm64' else '/usr/local/bin/brew' }}"
+        path: "{{ startup_brew_path }}"
+        follow: true
       register: startup_brew
-    - name: Require Homebrew
-      ansible.builtin.assert:
-        that: startup_brew.stat.exists
-        fail_msg: Install Homebrew from https://brew.sh, then rerun bootstrap.
+    - name: Set up missing Homebrew
+      when: not startup_brew.stat.executable | default(false)
+      block:
+        - name: Require Homebrew
+          ansible.builtin.assert:
+            that: startup_brew.stat.executable | default(false)
+            fail_msg: >-
+              {% if ansible_facts.architecture == 'arm64' %}
+              Run ./bootstrap.sh --tags packages to install Homebrew.
+              {% else %}
+              The current Homebrew installer requires Apple Silicon.
+              On Intel, this playbook requires an existing Homebrew at /usr/local/bin/brew.
+              {% endif %}
+          when: not ansible_check_mode
+        - name: Report uninstalled Homebrew in check mode
+          ansible.builtin.debug:
+            msg: Homebrew is missing. Package checks require a Homebrew installation.
+          when: ansible_check_mode
+    - name: Refresh Homebrew package metadata
+      ansible.builtin.command:
+        argv: ["{{ startup_brew_path }}", update]
+      changed_when: false
+      when: startup_upgrade | bool and not ansible_check_mode
     - name: Find missing formulae
       ansible.builtin.command:
-        argv: "{{ [startup_brew.stat.path, 'list', '--formula', item] }}"
+        argv: "{{ [startup_brew_path, 'list', '--formula', item] }}"
       loop: "{{ startup_brew_packages }}"
       register: startup_formula_checks
       changed_when: false
       failed_when: false
       check_mode: false
+      when: not ansible_check_mode or startup_brew.stat.executable | default(false)
     - name: Install missing formulae
       ansible.builtin.command:
-        argv: "{{ [startup_brew.stat.path, 'install', item.item] }}"
+        argv: "{{ [startup_brew_path, 'install', item.item] }}"
       loop: "{{ startup_formula_checks.results }}"
       loop_control:
         label: "{{ item.item }}"
-      when: item.rc != 0
+      when: item.rc is defined and item.rc != 0
       changed_when: true
     - name: Find missing casks
       ansible.builtin.command:
-        argv: "{{ [startup_brew.stat.path, 'list', '--cask', item] }}"
+        argv: "{{ [startup_brew_path, 'list', '--cask', item] }}"
       loop: "{{ startup_brew_casks }}"
       register: startup_cask_checks
       changed_when: false
       failed_when: false
       check_mode: false
+      when: not ansible_check_mode or startup_brew.stat.executable | default(false)
+    - name: Check for apps and CLIs installed outside Homebrew
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        follow: true
+      loop: "{{ startup_brew_cask_artifacts }}"
+      loop_control:
+        label: "{{ item.path }}"
+      register: startup_cask_artifact_checks
+      when: item.cask in startup_missing_casks
     - name: Install missing casks
       ansible.builtin.command:
-        argv: "{{ [startup_brew.stat.path, 'install', '--cask', item.item] }}"
-      loop: "{{ startup_cask_checks.results }}"
-      loop_control:
-        label: "{{ item.item }}"
-      when: item.rc != 0
+        argv: "{{ [startup_brew_path, 'install', '--cask', item] }}"
+      loop: "{{ startup_casks_to_install | reject('in', startup_deferred_casks) | list }}"
       changed_when: true
+    - name: Queue cask installers that need the bootstrap terminal
+      ansible.builtin.copy:
+        content: "{{ (startup_deferred_casks | join('\n')) ~ '\n' }}"
+        dest: "{{ startup_terminal_cask_file }}"
+        mode: '0600'
+      changed_when: false
+      when: not ansible_check_mode and startup_deferred_casks | length > 0
+    - name: Upgrade declared Homebrew packages
+      ansible.builtin.include_tasks:
+        file: homebrew-upgrade.yml
+        apply:
+          tags: [packages]
+      loop:
+        - {type: formula, names: "{{ startup_brew_packages }}"}
+        - type: cask
+          names: "{{ startup_brew_casks | reject('in', startup_external_casks + startup_deferred_casks) | list }}"
+      loop_control:
+        loop_var: package_group
+        label: "{{ package_group.type }}"
+      when:
+        - startup_upgrade | bool
+        - not ansible_check_mode
+        - package_group.names | length > 0

@@ -5,14 +5,22 @@ Ansible configures the local machine; mise manages development tool versions.
 
 ## Before running
 
-Review `settings.yml`, `mise.toml`, and `configs/`. The included tmux, Neovim,
-and Alacritty configs are minimal starting points, not imports of your current setup.
+Review `settings.yml`, `mise.toml`, and `configs/`. The tmux, Neovim, and Alacritty
+files are starter configs. The shared Zsh config is based on the existing setup.
 Config files are copied, not linked. Changed originals get timestamped backups beside
 those files. Changes made directly to managed files will be replaced on the next run.
 
-Run as your regular user. Ubuntu package installation needs sudo. On macOS,
-install Command Line Tools (`xcode-select --install`) and Homebrew (https://brew.sh)
-first. The playbook checks for both and stops with instructions if they are missing.
+Run as your regular user. Ubuntu package installation needs sudo. On macOS, use
+`xcode-select -p` to check for active developer tools. If that fails, run
+`xcode-select --install`, finish Apple's installation dialog, then run bootstrap.
+An active full Xcode installation also satisfies the playbook's check. On a fresh
+Mac, install the developer tools before cloning if Apple's Git prompts for them.
+
+On Apple Silicon, the `packages` stage runs the official Homebrew installer if
+Homebrew is missing. Run from a terminal so you can confirm the installation and
+enter your administrator password if prompted. On Intel Macs, the package stage
+requires an existing Homebrew at `/usr/local/bin/brew` because the
+[current Homebrew installer](https://docs.brew.sh/Installation) requires Apple Silicon.
 
 ## Run
 
@@ -27,12 +35,15 @@ Bootstrap installs uv 0.9.5 only if uv is missing, then uses uv to prepare Pytho
 3.12 and a project-local Ansible environment. Ansible is pinned in `pyproject.toml`;
 transitive Python dependencies are not locked yet. Existing uv installations are reused.
 Bootstrap preparation can download/install dependencies even with `--check` or
-`--list-tasks`; those flags apply to the playbook, not bootstrap preparation.
+`--list-tasks`. Both flags skip Homebrew installation. A dry run on a Mac
+without Homebrew skips the formula and cask checks.
 
 Shell examples:
 
 ```sh
 ./bootstrap.sh --tags packages
+./bootstrap.sh --tags packages,tools
+./bootstrap.sh --tags packages,shell,configs
 ./bootstrap.sh --tags tools
 ./bootstrap.sh --tags configs --check --diff
 ./bootstrap.sh --tags configs
@@ -69,6 +80,58 @@ SSH credentials separately before cloning private repositories. No credentials b
 in this public repo. Set `startup_configs: []` to leave application configs alone.
 Alacritty is installed on macOS; Linux desktop installation is opt-in.
 
+### Development tools and apps on macOS
+
+The package stage installs GitHub CLI, ripgrep, fd, jq, just, Ruff, AWS CLI,
+Azure CLI, Docker Desktop, Karabiner-Elements, ChatGPT desktop (including Codex),
+Codex CLI, Claude Desktop, and Claude Code through Homebrew. Existing copies
+of those desktop apps in their standard locations and existing Codex or Claude
+CLIs in `~/.local/bin` keep their installation and update channel. Sign in
+separately on each Mac.
+
+The `configs` stage installs the shared Karabiner profile at
+`~/.config/karabiner/karabiner.json` on macOS and backs up the previous file if
+it differs. Run bootstrap from a terminal so Karabiner's installer can request
+an administrator password. After installation, open Docker Desktop to complete
+first-run setup and open Karabiner-Elements to grant the macOS permissions it
+requests.
+
+### Zsh
+
+The package stage installs Zsh and Pygments. The `shell` stage installs Oh My Zsh
+and its custom plugins. The `configs` stage applies `configs/zsh/zshrc`, including
+the `robbyrussell` theme, autosuggestions, vi mode, syntax highlighting, and
+Neovim as the editor. To try this setup without changing your other app configs:
+
+```sh
+./bootstrap.sh --tags packages,shell,configs -e '{"startup_configs":[{"src":"configs/zsh/zshrc","dest":".zshrc"}]}'
+exec zsh -l
+```
+
+Put per-device paths, aliases, and environment settings in `~/.zshrc.local`.
+The shared config sources it before Oh My Zsh. The previous `.zshrc` is backed up
+beside the installed file. Machine-specific Python, JDK, Maven, and compiler
+paths can go in the local file. The login shell is selected by the operating
+system or user account.
+
+## Update an existing device
+
+Pull the shared repository changes on each device, then preview and apply them:
+
+```sh
+git pull --ff-only
+./bootstrap.sh --update --check --diff
+./bootstrap.sh --update
+```
+
+`--update` upgrades the declared Homebrew formulae, casks, or APT packages,
+fast-forwards Oh My Zsh and its plugins, and reapplies the runtime manifest and
+app configs with backups. Homebrew applies its usual cask upgrade rules.
+The preview shows config diffs and never runs Homebrew upgrades or Git pulls.
+Use `--skip-tags configs` to update packages and shell plugins while skipping
+the app config copies. Ordinary bootstrap runs install missing packages and
+plugins without requesting upgrades.
+
 ## Validate on the target host
 
 ```sh
@@ -86,8 +149,4 @@ Verification executes each managed runtime, npm, npx, cargo, and uv through mise
 A successful rerun should report no changes once the declared versions are installed.
 Host testing does not prove fresh-device bootstrap coverage. VMs and CI are optional.
 
-## GitHub
-
-The project is ready to publish, but no remote repository has been created yet.
-Before publishing, review all tracked files for personal data and keep
-`settings.local.yml` untracked.
+Keep `settings.local.yml` and per-device shell configuration out of the shared repo.

@@ -26,6 +26,9 @@
     - name: Development tools
       ansible.builtin.import_tasks: tasks/tools.yml
       tags: [tools]
+    - name: Zsh framework and plugins
+      ansible.builtin.import_tasks: tasks/shell.yml
+      tags: [shell]
     - name: Application configs
       ansible.builtin.import_tasks: tasks/configs.yml
       tags: [configs]

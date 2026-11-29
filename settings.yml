@@ -1,11 +1,30 @@
 ---
 # Override any setting in gitignored settings.local.yml.
-startup_brew_packages: [git, tmux, neovim, curl, mise]
-startup_brew_casks: [alacritty]
-startup_apt_packages: [git, tmux, neovim, curl, ca-certificates, build-essential, unzip, xz-utils]
+startup_brew_packages:
+  [git, tmux, neovim, curl, mise, zsh, pygments, gh, ripgrep, fd, jq, just, ruff, awscli, azure-cli]
+startup_brew_casks:
+  [alacritty, chatgpt, codex, claude, claude-code, docker-desktop, karabiner-elements]
+# Keep app and CLI installs already present outside Homebrew.
+startup_brew_cask_artifacts:
+  - {cask: chatgpt, path: /Applications/ChatGPT.app}
+  - {cask: chatgpt, path: "{{ startup_home }}/Applications/ChatGPT.app"}
+  - {cask: codex, path: "{{ startup_home }}/.local/bin/codex"}
+  - {cask: claude, path: /Applications/Claude.app}
+  - {cask: claude, path: "{{ startup_home }}/Applications/Claude.app"}
+  - {cask: claude-code, path: "{{ startup_home }}/.local/bin/claude"}
+  - {cask: docker-desktop, path: /Applications/Docker.app}
+  - {cask: docker-desktop, path: "{{ startup_home }}/Applications/Docker.app"}
+  - {cask: karabiner-elements, path: /Applications/Karabiner-Elements.app}
+startup_apt_packages: [git, tmux, neovim, curl, ca-certificates, build-essential, unzip, xz-utils, zsh, python3-pygments]
 # Desktop packages are opt-in on Linux (servers may have no display).
 startup_linux_desktop: false
 startup_mise_version: "2026.10.24"
+startup_upgrade: false
+startup_zsh_repos:
+  - {url: 'https://github.com/ohmyzsh/ohmyzsh.git', dest: .oh-my-zsh}
+  - {url: 'https://github.com/zsh-users/zsh-autosuggestions.git', dest: .oh-my-zsh/custom/plugins/zsh-autosuggestions}
+  - {url: 'https://github.com/jeffreytse/zsh-vi-mode.git', dest: .oh-my-zsh/custom/plugins/zsh-vi-mode}
+  - {url: 'https://github.com/zsh-users/zsh-syntax-highlighting.git', dest: .oh-my-zsh/custom/plugins/zsh-syntax-highlighting}
 startup_repos: []
 # Example:
 # startup_repos:
@@ -13,6 +32,12 @@ startup_repos: []
 #     dest: "{{ startup_home }}/src/project"
 #     version: main
 startup_configs:
+  - {src: configs/zsh/zshrc, dest: .zshrc}
   - {src: configs/tmux.conf, dest: .tmux.conf}
   - {src: configs/nvim/init.lua, dest: .config/nvim/init.lua}
   - {src: configs/alacritty/alacritty.toml, dest: .config/alacritty/alacritty.toml}
+  - src: configs/karabiner/karabiner.json
+    dest: .config/karabiner/karabiner.json
+    platform: Darwin
+    mode: '0600'
+    parent_mode: '0700'

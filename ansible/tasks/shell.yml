@@ -1,0 +1,23 @@
+---
+- name: Install Oh My Zsh and custom plugins
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ startup_home }}/{{ item.dest }}"
+    update: false
+    force: false
+  loop: "{{ startup_zsh_repos }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Fast-forward Oh My Zsh and custom plugins
+  ansible.builtin.command:
+    argv: [git, pull, --ff-only]
+    chdir: "{{ startup_home }}/{{ item.dest }}"
+  register: startup_zsh_pull
+  changed_when: "'Already up to date.' not in startup_zsh_pull.stdout"
+  environment:
+    LC_ALL: C
+  loop: "{{ startup_zsh_repos }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when: startup_upgrade | bool and not ansible_check_mode

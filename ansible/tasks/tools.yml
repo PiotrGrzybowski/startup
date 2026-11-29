@@ -25,19 +25,33 @@
     mode: '0644'
     backup: true
 
-- name: Activate mise in Bash and Zsh
+- name: Activate mise in Bash
   ansible.builtin.blockinfile:
-    path: "{{ startup_home }}/{{ item.file }}"
+    path: "{{ startup_home }}/.bashrc"
     create: true
     mode: '0644'
     backup: true
     marker: '# {mark} STARTUP MISE'
     block: |
       export PATH="$HOME/.local/bin:$PATH"
-      eval "$("{{ startup_mise }}" activate {{ item.shell }})"
-  loop:
-    - {file: .bashrc, shell: bash}
-    - {file: .zshrc, shell: zsh}
+      eval "$("{{ startup_mise }}" activate bash)"
+
+- name: Activate mise in Zsh
+  ansible.builtin.blockinfile:
+    path: "{{ startup_home }}/.zshrc"
+    create: true
+    mode: '0644'
+    backup: true
+    marker: '# {mark} STARTUP MISE'
+    block: |
+      export PATH="$HOME/.local/bin:$PATH"
+      for startup_mise in "${commands[mise]:-}" /opt/homebrew/bin/mise /usr/local/bin/mise; do
+        if [[ -x "$startup_mise" ]]; then
+          eval "$("$startup_mise" activate zsh)"
+          break
+        fi
+      done
+      unset startup_mise
 
 - name: Check for missing tool versions
   ansible.builtin.command:

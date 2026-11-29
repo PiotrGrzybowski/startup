@@ -1,0 +1,16 @@
+---
+- name: Find outdated Homebrew {{ package_group.type }} packages
+  ansible.builtin.command:
+    argv: "{{ [startup_brew_path, 'outdated', '--quiet', '--' ~ package_group.type] + package_group.names }}"
+  register: startup_brew_outdated
+  changed_when: false
+  # For named packages, brew outdated returns 1 when it finds updates.
+  failed_when: >-
+    startup_brew_outdated.rc != 0 and
+    (startup_brew_outdated.rc != 1 or not startup_brew_outdated.stdout_lines)
+
+- name: Upgrade outdated Homebrew {{ package_group.type }} packages
+  ansible.builtin.command:
+    argv: "{{ [startup_brew_path, 'upgrade', '--' ~ package_group.type] + startup_brew_outdated.stdout_lines }}"
+  when: startup_brew_outdated.stdout_lines | length > 0
+  changed_when: true
