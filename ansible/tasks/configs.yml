@@ -7,6 +7,19 @@
   loop: "{{ startup_configs }}"
   when: item.platform | default(ansible_facts.system) == ansible_facts.system
 
+- name: Install plugins for the managed tmux config
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ startup_home }}/{{ item.dest }}"
+    version: "{{ item.version }}"
+    update: false
+    force: false
+    recursive: false
+  loop: "{{ startup_tmux_plugins }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when: startup_configs | selectattr('src', 'equalto', 'configs/tmux.conf') | list | length > 0
+
 - name: Download companion files for managed configs
   ansible.builtin.get_url:
     url: "{{ item.companion_file.url }}"

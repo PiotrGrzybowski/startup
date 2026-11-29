@@ -29,6 +29,9 @@ startup_zsh_repos:
   - {url: 'https://github.com/zsh-users/zsh-autosuggestions.git', dest: .oh-my-zsh/custom/plugins/zsh-autosuggestions}
   - {url: 'https://github.com/jeffreytse/zsh-vi-mode.git', dest: .oh-my-zsh/custom/plugins/zsh-vi-mode}
   - {url: 'https://github.com/zsh-users/zsh-syntax-highlighting.git', dest: .oh-my-zsh/custom/plugins/zsh-syntax-highlighting}
+startup_tmux_plugins:
+  - {url: 'https://github.com/tmux-plugins/tpm.git', dest: .tmux/plugins/tpm, version: '99469c4a9b1ccf77fade25842dc7bafbc8ce9946'}
+  - {url: 'https://github.com/tmux-plugins/tmux-resurrect.git', dest: .tmux/plugins/tmux-resurrect, version: 'cff343cf9e81983d3da0c8562b01616f12e8d548'}
 startup_repos: []
 # Example:
 # startup_repos:

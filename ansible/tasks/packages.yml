@@ -1,7 +1,7 @@
 ---
 - name: Install Ubuntu packages
   ansible.builtin.apt:
-    name: "{{ startup_apt_packages + (['alacritty'] if startup_linux_desktop else []) }}"
+    name: "{{ startup_apt_packages + (['alacritty', 'xclip'] if startup_linux_desktop else []) }}"
     state: "{{ 'latest' if startup_upgrade | bool else 'present' }}"
     update_cache: true
     cache_valid_time: "{{ 0 if startup_upgrade | bool else 3600 }}"
